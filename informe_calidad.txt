@@ -1,0 +1,146 @@
+
+======================================================================
+INFORME DE CALIDAD DE DATOS — ETL PIPELINE
+Fecha: 2026-06-02 00:14:38
+======================================================================
+
+1. RESUMEN DE VOLÚMENES POR ENTIDAD
+----------------------------------------------------------------------
+  Entidad            Fuentes         Extraídos   Cargados  Descartados
+  ------------------ -------------- ---------- ---------- ------------
+  Customers          SOURCE_A+B             50         50            0
+  Suppliers          SOURCE_A+B             40         40            0
+  Products           SOURCE_A+B             50         50            0
+  Invoices           SOURCE_A+B             50         48            2
+  InvoiceLines       SOURCE_A+B            142        136            6
+  Payments           SOURCE_A+B             60         58            2
+                                           ---        ---          ---
+  TOTAL                                    392        382           10
+
+2. REGISTROS MODIFICADOS CON DEFAULT (Tolerancia Alta)
+----------------------------------------------------------------------
+  [Customers     ] columna 'email'  →  'no_disponible@placeholder.com'  (6 registros)
+  [Customers     ] columna 'customer_type'  →  'NO DISPONIBLE'  (25 registros)
+  [Invoices      ] columna 'branch'  →  'NO DISPONIBLE'  (25 registros)
+  [Payments      ] columna 'bank'  →  'NO DISPONIBLE'  (36 registros)
+  [Products      ] columna 'supplier_id'  →  'NO DISPONIBLE'  (1 registros)
+  [Products      ] columna 'unit_of_measure'  →  'NO DISPONIBLE'  (25 registros)
+  [Suppliers     ] columna 'contact_name'  →  'NO DISPONIBLE'  (1 registros)
+  [Suppliers     ] columna 'email'  →  'no_disponible@placeholder.com'  (3 registros)
+  [Suppliers     ] columna 'category'  →  'NO DISPONIBLE'  (20 registros)
+
+  Total registros con algún default aplicado: 142 (filas×columna)
+
+3. REGISTROS EXCLUIDOS (Tolerancia Cero)
+----------------------------------------------------------------------
+  [Invoices      ] FK huérfana: customer_id no existe en etl.Customers  →  2 registros
+  [InvoiceLines  ] FK huérfana: invoice_id no existe en etl.Invoices  →  6 registros
+  [Payments      ] FK huérfana: invoice_id no existe en etl.Invoices  →  2 registros
+
+  Total registros excluidos: 10
+
+4. LIMPIEZA APLICADA (Tolerancia Media)
+----------------------------------------------------------------------
+  4.1  Codificación
+       SOURCE_B (Latin-1) → recodificado a UTF-8/NFC en todas las entidades.
+
+  4.2  Espacios en blanco
+       Trim de espacios al inicio/fin y colapso de espacios internos
+       aplicado en todas las columnas de texto de todas las entidades.
+
+  4.3  Fechas con formato inconsistente
+       SOURCE_A: ISO YYYY-MM-DD  →  normalizado a datetime.
+       SOURCE_B: DD/MM/YYYY      →  normalizado a datetime.
+       Parser de dos pasos para evitar swap día/mes en fechas ambiguas.
+       Sin fechas con formato no reconocido.
+
+  4.4  Decimales con formato inconsistente
+       SOURCE_B productos  PrecioUnitario : coma decimal  ("299,99" → 299.99)
+       SOURCE_B pagos      Monto          : punto de miles + coma decimal ("1.450,00" → 1450.00)
+       SOURCE_B pagos      Comision       : coma decimal  ("43,50" → 43.50)
+       SOURCE_B lineas     PrecioUnitario / TotalLinea : mismo patrón
+       SOURCE_B facturas   Subtotal/IVA/Total : formato ya correcto (punto decimal)
+
+5. VALIDACIÓN: PAGOS QUE SUPERAN EL TOTAL DE LA FACTURA
+----------------------------------------------------------------------
+  48 factura(s) con pagos acumulados > total_amount:
+
+  Factura      Fuente       Total factura   Total pagado   Excedente
+  ------------ ---------- --------------- -------------- -----------
+  B014         SOURCE_B           3944.00        7888.00     3944.00
+  B022         SOURCE_B           3596.00        7192.00     3596.00
+  B008         SOURCE_B            754.00        4100.00     3346.00
+  I014         SOURCE_A           3100.00        6200.00     3100.00
+  B011         SOURCE_B           3016.00        6032.00     3016.00
+  I022         SOURCE_A           2900.00        5800.00     2900.00
+  B007         SOURCE_B           2436.58        4873.16     2436.58
+  I011         SOURCE_A           2350.00        4700.00     2350.00
+  B025         SOURCE_B           2204.00        4408.00     2204.00
+  I004         SOURCE_A           2100.00        4200.00     2100.00
+  B004         SOURCE_B           2088.00        4176.00     2088.00
+  I008         SOURCE_A            720.00        2700.00     1980.00
+  B018         SOURCE_B           1972.00        3944.00     1972.00
+  I007         SOURCE_A           1890.00        3780.00     1890.00
+  I025         SOURCE_A           1780.00        3560.00     1780.00
+  B021         SOURCE_B           1647.20        3294.40     1647.20
+  I018         SOURCE_A           1600.00        3200.00     1600.00
+  I019         SOURCE_A            490.00        1960.00     1470.00
+  B001         SOURCE_B           1450.00        2900.00     1450.00
+  B016         SOURCE_B           1368.80        2737.60     1368.80
+  I021         SOURCE_A           1350.00        2700.00     1350.00
+  I001         SOURCE_A           1299.50        2599.00     1299.50
+  I016         SOURCE_A           1250.00        2500.00     1250.00
+  B009         SOURCE_B           1136.80        2273.60     1136.80
+  I009         SOURCE_A           1100.00        2200.00     1100.00
+  B003         SOURCE_B           1067.78        2135.56     1067.78
+  B013         SOURCE_B           1015.00        2030.00     1015.00
+  I013         SOURCE_A            920.40        1840.80      920.40
+  B020         SOURCE_B            916.98        1833.96      916.98
+  I003         SOURCE_A            875.25        1750.50      875.25
+  I020         SOURCE_A            870.50        1741.00      870.50
+  B017         SOURCE_B            858.40        1716.80      858.40
+  B023         SOURCE_B            835.20        1670.40      835.20
+  I017         SOURCE_A            780.00        1560.00      780.00
+  B012         SOURCE_B            719.20        1438.40      719.20
+  I012         SOURCE_A            680.00        1360.00      680.00
+  B015         SOURCE_B            591.60        1183.20      591.60
+  B006         SOURCE_B            568.40        1136.80      568.40
+  I006         SOURCE_A            560.80        1121.60      560.80
+  I015         SOURCE_A            540.00        1080.00      540.00
+  B019         SOURCE_B            533.60        1067.20      533.60
+  B010         SOURCE_B            481.40         962.80      481.40
+  I010         SOURCE_A            450.75         901.50      450.75
+  I002         SOURCE_A            450.00         900.00      450.00
+  B002         SOURCE_B            440.80         881.60      440.80
+  I024         SOURCE_A            430.00         860.00      430.00
+  B005         SOURCE_B            342.20         684.40      342.20
+  I005         SOURCE_A            340.00         680.00      340.00
+
+  Decisión: documentado. En producción validar antes de insertar el pago.
+
+6. DUPLICADOS ENTRE FUENTES (A Criterio del Candidato)
+----------------------------------------------------------------------
+  [Customers] — 4 registros con clave repetida:
+    tax_id: TX-003  |  origen: en
+    tax_id: TX-007  |  origen: en
+    tax_id: TX-003  |  origen: es
+    tax_id: TX-007  |  origen: es
+
+  Decisión adoptada: se cargan todos los registros. La IDENTITY key los diferencia y los campos source_system / source_id garantizan trazabilidad. Se recomienda revisión manual para determinar el registro canónico.
+
+7. HALLAZGOS ADICIONALES
+----------------------------------------------------------------------
+  [Customers] [A CRITERIO]
+    Descripción : 4 registros comparten 'tax_id' entre múltiples fuentes
+    Afectados   : 4 registros
+    Decisión    : Se cargan todos los registros. La IDENTITY key los diferencia y source_system/source_id preservan la trazabilidad. Se recomienda revisión manual para identificar el registro canónico.
+
+  [Payments] [TOLERANCIA CERO]
+    Descripción : 48 factura(s) con pagos acumulados que superan el total
+    Afectados   : 48 registros
+    Decisión    : Documentado en el informe. Los pagos ya están cargados; en producción validar antes de insertar y rechazar el excedente.
+
+
+======================================================================
+FIN DEL INFORME
+======================================================================

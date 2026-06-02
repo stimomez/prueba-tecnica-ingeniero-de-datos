@@ -1,0 +1,10 @@
+# ETL Pipeline — dependencias directas
+# Instalación: pip install -r requirements.txt
+#
+# Requisito del sistema (no se instala con pip):
+#   ODBC Driver 18 for SQL Server
+#   https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server
+
+pandas==3.0.3
+SQLAlchemy==2.0.50
+pyodbc==5.3.0
